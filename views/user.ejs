@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <title>Trang Quản Trị</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.4.1/dist/css/bootstrap.min.css"
+        integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.js"></script>
+    <style>
+        body {
+            /* display: flex; */
+
+            /* height: 100vh; */
+            box-shadow: 0;
+
+        }
+
+        .admin {
+            display: flex;
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: #333;
+            color: white;
+            padding: 20px;
+            height: 737px;
+            box-sizing: border-box;
+        }
+
+        .content {
+            /* flex-grow: 1; */
+            /* margin-top: 40px; */
+            display: flex;
+
+        }
+
+        .menu {
+            margin-right: 0;
+            padding-right: 0;
+        }
+
+        .navbar1 {
+            width: 275px;
+            margin-top: 2px;
+            margin-left: 5px;
+            margin-right: auto;
+            /* Giữ vị trí bản đồ cân đối */
+            border: 2px solid #000;
+            /* Tạo viền màu đen cho bản đồ */
+            border-radius: 10px;
+            /* Bo tròn các góc viền */
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+            /* Đổ bóng cho bản đồ */
+        }
+
+        .searchInput {
+
+            top: 0;
+            margin-top: 10px;
+        }
+
+        .sreach {
+            display: flex;
+            margin-top: 8px;
+        }
+
+        #map {
+
+            margin-right: 0;
+            height: 690px;
+            /* Thu nhỏ chiều cao */
+            width: 1250px;
+            /* Thu nhỏ chiều rộng về bên phải */
+            /* margin-left: 52px; */
+            position: relative;
+            z-index: 0;
+        }
+
+        .btn1 {
+            color: white;
+            background-color: rgb(171, 222, 244);
+            text-transform: none;
+        }
+
+        .btn1 :hover {
+            color: white;
+            text-transform: none;
+        }
+
+        origin {
+            position: absolute;
+            margin-left: 2px;
+
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin">
+
+        <div class="menu">
+            <marquee behavior="" direction="" style="font-size: 25px;"> <i class="fa-solid fa-car"></i> Chúc bạn có một
+                chuyến
+                trải nghiệm thật thú vị cùngvới
+                dịch vụ của chúng tôi <i class="fa-solid fa-car"></i> </marquee>
+            <!-- Phần nội dung chứa bản đồ -->
+            <div class="content">
+
+                <div class="navbar1">
+                    <h5 style="margin: 10px ;color: rgb(105, 124, 9); ">Tìm địa chỉ : </h5>
+                    <div class="sreach">
+                        <input type="text" id="searchInput" placeholder="nhập name or address" class="form-control"
+                            style=" margin: 5px  ;">
+                        <!-- Nút button với icon search -->
+                        <button onclick="searchFeatures()" style="margin-top: 5px; margin-right: 2px; height: 39px;"
+                            class="btn btn-primary">
+                            <i class="bi bi-search"></i> <!-- Icon search -->
+                        </button>
+                    </div>
+                    <hr>
+                    <button style="height: 35px; margin-top: 5px;margin-left: 5px;" class="btn btn-info"
+                        id="nearestButton" onclick="document.querySelector('#origin').value = 'Vị trí hiện tại'">Vị trí
+                        gần nhất </button>
+                    <br>
+
+                    <a href="/logout" style="padding-top: 1000px;"> Đăng Xuất </a>
+
+                </div>
+                <div id="map"></div>
+            </div>
+
+
+        </div>
+
+
+
+        <button id="getLocationButton" onclick="userLocation()"
+            style="position: absolute;left: 350px;top: 15px;margin-top: 39px; z-index: 1; margin-left: 1040px;"
+            class="btn btn-info">Vị trí của bạn</button>
+
+
+    </div>
+    <script>
+let userLat = null;
+let userLng = null;
+let map = L.map('map').setView([21.0278, 105.8342], 13); // mặc định Hà Nội
+let markers = [];
+let currentRoute = null;
+
+// Thêm tileLayer OSM
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// Lấy vị trí người dùng
+function getUserLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+            userLat = position.coords.latitude;
+            userLng = position.coords.longitude;
+
+            map.setView([userLat, userLng], 15);
+
+            L.marker([userLat, userLng], {
+                icon: L.icon({
+                    iconUrl: 'https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                    iconSize: [25, 41],
+                    iconAnchor: [12, 41],
+                    popupAnchor: [1, -34],
+                })
+            }).addTo(map).bindPopup("Vị trí của bạn").openPopup();
+
+        }, error => console.error("Lỗi lấy vị trí:", error));
+    } else {
+        console.error("Trình duyệt không hỗ trợ Geolocation");
+    }
+}
+
+// Lấy dữ liệu cửa hàng từ server
+fetch('/user/api/locations')
+    .then(res => res.json())
+    .then(data => {
+        data.forEach(store => {
+            const marker = L.marker([store.lat, store.long])
+                .addTo(map)
+                .bindPopup(`<b>${store.name}</b><br>${store.address}<br>
+                            <button onclick="findPath(${store.lat}, ${store.long})">Tìm đường</button>
+                            <a href="/user/order/${store.id}" class="btn btn-primary">Đặt xe</a>`);
+            markers.push({ marker, lat: store.lat, long: store.long });
+        });
+    })
+    .catch(err => console.error("Lỗi khi lấy dữ liệu cửa hàng:", err));
+
+// Tìm đường từ vị trí người dùng tới cửa hàng
+function findPath(destLat, destLng) {
+    if (!userLat || !userLng) {
+        alert("Vui lòng bật vị trí để tìm đường.");
+        return;
+    }
+
+    if (currentRoute) map.removeControl(currentRoute);
+
+    currentRoute = L.Routing.control({
+        waypoints: [
+            L.latLng(userLat, userLng),
+            L.latLng(destLat, destLng)
+        ],
+        routeWhileDragging: true
+    }).addTo(map);
+
+    const bounds = L.latLngBounds([userLat, userLng], [destLat, destLng]);
+    map.fitBounds(bounds);
+}
+
+// Tìm cửa hàng gần nhất
+function findNearest() {
+    if (!userLat || !userLng) {
+        alert("Vui lòng bật vị trí để tìm cửa hàng gần nhất.");
+        return;
+    }
+
+    let nearest = null;
+    let minDist = Infinity;
+
+    markers.forEach(m => {
+        const d = Math.sqrt((userLat - m.lat) ** 2 + (userLng - m.long) ** 2);
+        if (d < minDist) {
+            minDist = d;
+            nearest = m;
+        }
+    });
+
+    if (nearest) {
+        findPath(nearest.lat, nearest.long);
+        nearest.marker.openPopup();
+    }
+}
+
+// Gọi ngay khi load trang
+getUserLocation();
+
+// Nút "Gần nhất"
+document.getElementById("nearestButton").addEventListener("click", findNearest);
+</script>
+
+
+
+</body>
+
+</html>
